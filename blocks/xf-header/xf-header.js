@@ -1,7 +1,7 @@
-/* eslint-disable */
 import { loadCSS } from '../../scripts/aem.js';
 
 const CLIENTLIB_CSS_PATH = '/etc.clientlibs/aem-cloud-poc/clientlibs/clientlib-react.css';
+
 function ensureClientlibCss() {
   const selector = `link[rel="stylesheet"][href="${CLIENTLIB_CSS_PATH}"]`;
   if (document.querySelector(selector)) return;
@@ -69,9 +69,8 @@ const createLogoSection = (logos) => {
     img.src = primaryLogo.imagePath;
     img.alt = primaryLogo.altText || 'Header logo';
 
-    // Handle image load errors
+    // Handle image load errors gracefully
     img.addEventListener('error', () => {
-      console.error('Logo image failed to load:', primaryLogo.imagePath);
       logoSection.classList.add('logo-missing');
       const fallback = document.createElement('span');
       fallback.className = 'logo-fallback';
@@ -95,7 +94,7 @@ const createLogoSection = (logos) => {
     img.src = secondaryLogo.imagePath;
     img.alt = secondaryLogo.altText || 'Header logo';
 
-    // Handle image load errors for secondary logo
+    // Hide secondary logo if it fails to load
     img.addEventListener('error', () => {
       a.style.display = 'none';
     });
@@ -323,10 +322,9 @@ const createMobileToggle = () => {
 
 // Detect if page has hero background
 const detectHeroBackground = (header) => {
-  // Check if we're on homepage
-  const isHomepage = document.body.classList.contains('ram-homepage-page') ||
-    window.location.pathname === '/' ||
-    window.location.pathname === '/index.html';
+  const isHomepage = document.body.classList.contains('ram-homepage-page')
+    || window.location.pathname === '/'
+    || window.location.pathname === '/index.html';
 
   const applyNoHeroMode = (enabled) => {
     header.classList.toggle('no-hero-background', enabled);
@@ -351,31 +349,20 @@ const detectHeroBackground = (header) => {
   };
 
   if (!isHomepage) {
-    // Not homepage - always show dark text
     applyNoHeroMode(true);
     return;
   }
 
-  // Check if there's a hero section
   const heroSection = document.querySelector('.ram-hero, .hero-banner, .hero-section, .hero, .banner');
 
   if (!heroSection || !hasVisualBackground(heroSection)) {
-    // No visual hero background found - use dark text
     applyNoHeroMode(true);
   } else {
-    // Has hero - start with light text, check on scroll
     applyNoHeroMode(false);
 
-    // Monitor scroll to toggle colors
     const checkScroll = () => {
       const heroBottom = heroSection.getBoundingClientRect().bottom;
-      if (heroBottom < 80) {
-        // Past hero - use dark text
-        applyNoHeroMode(true);
-      } else {
-        // Still on hero - use light text
-        applyNoHeroMode(false);
-      }
+      applyNoHeroMode(heroBottom < 80);
     };
 
     window.addEventListener('scroll', checkScroll, { passive: true });
@@ -391,25 +378,13 @@ const setupInteractions = (block, header) => {
   let activeMenuIndex = null;
   let mobileMenuOpen = false;
 
-  // Check if desktop
   const isDesktop = () => window.innerWidth > 992;
 
-  // Detect and apply hero background logic
   detectHeroBackground(header);
 
-  // Update header classes
   const updateHeaderClasses = () => {
-    if (mobileMenuOpen) {
-      header.classList.add('menu-open-mobile');
-    } else {
-      header.classList.remove('menu-open-mobile');
-    }
-
-    if (isDesktop() && activeMenuIndex !== null) {
-      header.classList.add('menu-open');
-    } else {
-      header.classList.remove('menu-open');
-    }
+    header.classList.toggle('menu-open-mobile', mobileMenuOpen);
+    header.classList.toggle('menu-open', isDesktop() && activeMenuIndex !== null);
   };
 
   // Mobile menu toggle
@@ -433,43 +408,36 @@ const setupInteractions = (block, header) => {
 
     if (link) {
       link.addEventListener('click', (e) => {
-        const hasDropdown = item.classList.contains('has-dropdown');
-        if (!hasDropdown) return;
+        if (!item.classList.contains('has-dropdown')) return;
 
         e.preventDefault();
 
         if (isDesktop()) {
-          // Desktop: toggle dropdown
           if (activeMenuIndex === index) {
             activeMenuIndex = null;
             item.classList.remove('dropdown-open', 'nav-active');
           } else {
-            // Close other dropdowns
             dropdownItems.forEach((other) => {
               other.classList.remove('dropdown-open', 'nav-active');
             });
             activeMenuIndex = index;
             item.classList.add('dropdown-open', 'nav-active');
           }
+        } else if (activeMenuIndex === index) {
+          activeMenuIndex = null;
+          item.classList.remove('dropdown-open');
         } else {
-          // Mobile: toggle dropdown
-          if (activeMenuIndex === index) {
-            activeMenuIndex = null;
-            item.classList.remove('dropdown-open');
-          } else {
-            dropdownItems.forEach((other) => {
-              other.classList.remove('dropdown-open');
-            });
-            activeMenuIndex = index;
-            item.classList.add('dropdown-open');
-          }
+          dropdownItems.forEach((other) => {
+            other.classList.remove('dropdown-open');
+          });
+          activeMenuIndex = index;
+          item.classList.add('dropdown-open');
         }
 
         updateHeaderClasses();
       });
     }
 
-    // Close button in mega menu
     if (closeBtn) {
       closeBtn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -493,7 +461,6 @@ const setupInteractions = (block, header) => {
         e.stopPropagation();
         const isOpen = selector.classList.contains('is-open');
 
-        // Close other language selectors
         langSelectors.forEach((other) => {
           if (other !== selector) {
             other.classList.remove('is-open');
@@ -506,7 +473,7 @@ const setupInteractions = (block, header) => {
 
         selector.classList.toggle('is-open');
         menu.style.display = isOpen ? 'none' : 'block';
-        trigger.setAttribute('aria-expanded', !isOpen);
+        trigger.setAttribute('aria-expanded', String(!isOpen));
       });
 
       options.forEach((option) => {
@@ -522,22 +489,18 @@ const setupInteractions = (block, header) => {
     if (!header.contains(e.target)) {
       mobileMenuOpen = false;
       activeMenuIndex = null;
-      if (nav) {
-        nav.classList.remove('open', 'active');
-      }
+      if (nav) nav.classList.remove('open', 'active');
       if (mobileToggle) {
         mobileToggle.textContent = '☰';
         mobileToggle.setAttribute('aria-label', 'Open menu');
       }
-      dropdownItems.forEach((item) => {
-        item.classList.remove('dropdown-open', 'nav-active');
-      });
+      dropdownItems.forEach((item) => item.classList.remove('dropdown-open', 'nav-active'));
       langSelectors.forEach((selector) => {
         selector.classList.remove('is-open');
-        const menu = selector.querySelector('.lang-menu');
-        const trigger = selector.querySelector('.lang-selector-trigger');
-        if (menu) menu.style.display = 'none';
-        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+        const langMenu = selector.querySelector('.lang-menu');
+        const langTrigger = selector.querySelector('.lang-selector-trigger');
+        if (langMenu) langMenu.style.display = 'none';
+        if (langTrigger) langTrigger.setAttribute('aria-expanded', 'false');
       });
       updateHeaderClasses();
     }
@@ -545,35 +508,29 @@ const setupInteractions = (block, header) => {
 
   // Handle resize
   window.addEventListener('resize', () => {
-    const desktop = isDesktop();
-    if (!desktop) {
+    if (!isDesktop()) {
       activeMenuIndex = null;
-      dropdownItems.forEach((item) => {
-        item.classList.remove('nav-active');
-      });
+      dropdownItems.forEach((item) => item.classList.remove('nav-active'));
     }
     updateHeaderClasses();
   });
 
   // Sticky header on scroll
   window.addEventListener('scroll', () => {
-    if (window.scrollY > 40) {
-      header.classList.add('sticky');
-    } else {
-      header.classList.remove('sticky');
-    }
+    header.classList.toggle('sticky', window.scrollY > 40);
   });
 };
 
+/**
+ * Loads and decorates the xf-header block.
+ * Fetches navigation data from the AEM Experience Fragment model and builds the header DOM.
+ * @param {Element} block The xf-header block element
+ */
 export default async function decorate(block) {
   try {
-    // Safe fallback: ensure CSS is requested even if head.html is not applied on this route
     ensureClientlibCss();
 
     const xfPath = '/content/experience-fragments/aem-cloud-poc/us/en/site/global/header/test-header';
-
-
-    // Fetch model.json
     const resp = await fetch(`${xfPath}.model.json`);
 
     if (!resp.ok) {
@@ -581,11 +538,7 @@ export default async function decorate(block) {
     }
 
     const data = await resp.json();
-    console.log('Fetched header model.json:', data);
-
-    // Extract props from the CORRECT path
     const props = data?.[':items']?.root?.[':items']?.header_copy_copy || {};
-    console.log('Extracted header props:', props);
 
     const {
       logos = [],
@@ -594,47 +547,35 @@ export default async function decorate(block) {
       loginButtonUrl,
     } = props;
 
-    console.log('Menu Items:', menuItems);
-    console.log('Logos:', logos);
+    // Apply layout foundation class so flex column layout activates
+    document.body.classList.add('xf-header-loaded');
 
-    // Create header element
     const header = document.createElement('header');
     header.className = 'ram-header';
-
-    // CRITICAL: Add default visibility classes immediately
-    // This ensures menu items are visible on load
     header.classList.add('no-hero-background');
     document.body.classList.add('ram-no-hero-background');
 
-    // Alert bar
     header.appendChild(createAlertBar());
 
     const mainHeader = document.createElement('div');
     mainHeader.className = 'main-header';
 
-    // Logo section
     const logoSection = createLogoSection(logos);
     if (logoSection) mainHeader.appendChild(logoSection);
 
-    // Navigation
     const nav = createNavigation(menuItems, loginButtonText, loginButtonUrl);
     if (nav) mainHeader.appendChild(nav);
 
-    // Header actions (search, language, login)
-    const actions = createHeaderActions(loginButtonText, loginButtonUrl);
-    mainHeader.appendChild(actions);
-
-    // Mobile toggle
+    mainHeader.appendChild(createHeaderActions(loginButtonText, loginButtonUrl));
     mainHeader.appendChild(createMobileToggle());
 
     header.appendChild(mainHeader);
     block.appendChild(header);
 
     setupInteractions(block, header);
-
-    console.log('Header rendered successfully');
   } catch (error) {
-    console.error('Error loading royal header:', error);
+    // eslint-disable-next-line no-console
+    console.error('Error loading header:', error);
     block.innerHTML = '<p>Error loading header content</p>';
   }
 }

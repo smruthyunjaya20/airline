@@ -1,14 +1,13 @@
-/* eslint-disable */
 import { loadCSS } from '../../scripts/aem.js';
 
 const CLIENTLIB_CSS_PATH = '/etc.clientlibs/aem-cloud-poc/clientlibs/clientlib-react.css';
+
 function ensureClientlibCss() {
   const selector = `link[rel="stylesheet"][href="${CLIENTLIB_CSS_PATH}"]`;
   if (document.querySelector(selector)) return;
   // fire-and-forget (do not await) to avoid blocking footer rendering
   loadCSS(CLIENTLIB_CSS_PATH);
 }
-
 
 // Utility functions
 const getImageSrc = (imagePath) => imagePath || '';
@@ -418,16 +417,16 @@ const setupToggleInteraction = (footer) => {
   });
 };
 
+/**
+ * Loads and decorates the xf-footer block.
+ * Fetches footer data from the AEM Experience Fragment model and builds the footer DOM.
+ * @param {Element} block The xf-footer block element
+ */
 export default async function decorate(block) {
   try {
-    // Safe fallback: ensure CSS is requested even if head.html is not applied on this route
     ensureClientlibCss();
 
     const xfPath = '/content/experience-fragments/aem-cloud-poc/us/en/site/footer-xf/test-footer';
-
-
-
-    // Fetch model.json
     const resp = await fetch(`${xfPath}.model.json`);
 
     if (!resp.ok) {
@@ -435,11 +434,7 @@ export default async function decorate(block) {
     }
 
     const data = await resp.json();
-    console.log('Fetched model.json:', data);
-
-    // Extract props from nested structure: :items > root > :items > footer_cmp
     const props = data?.[':items']?.root?.[':items']?.footer_cmp || {};
-    console.log('Extracted props:', props);
 
     const {
       dropdownItems = [],
@@ -449,14 +444,12 @@ export default async function decorate(block) {
       socialMediaLabel,
       socialMediaInfo = [],
       paymentLabel,
-      paymentImages = []
+      paymentImages = [],
     } = props;
 
-    // Create footer element
     const footer = document.createElement('footer');
     footer.className = 'ram-footer';
 
-    // Build desktop footer
     const { topDiv, panelsDiv } = createDesktopFooter(dropdownItems, searchBarText);
     footer.appendChild(topDiv);
     footer.appendChild(panelsDiv);
@@ -465,11 +458,9 @@ export default async function decorate(block) {
     footer.appendChild(createBottomSection(portletContent, copyrightInfo));
     block.appendChild(footer);
     setupToggleInteraction(footer);
-
-    console.log('Footer rendered successfully');
   } catch (error) {
     // eslint-disable-next-line no-console
-    console.error('Error loading royal footer:', error);
+    console.error('Error loading footer:', error);
     block.innerHTML = '<p>Error loading footer content</p>';
   }
 }
