@@ -16,7 +16,7 @@ unstaged, and committed-unpushed files together, batched into one commit.
    b. If I named a branch that does NOT exist → create it, with a prefix
    inferred from context in my prompt:
     - If context implies testing/QA (words like "test", "testing",
-      "qa") → `test/<name>`
+      "qa") → `feature_test/<name>`
     - Otherwise (default) → `feature_develop/<name>`
       Branch off `develop` for this creation. If I didn't give an exact
       name, infer a short slug from the diff/context.
@@ -49,7 +49,7 @@ PR creation always needs a source and a destination branch.
 
 - PR title:
     - `develop-<slug>` when source branch is under `feature_develop/`
-    - `test-<slug>` when source branch is under `test/`
+    - `test-<slug>` when source branch is under `feature-test/`
     - Otherwise, use the branch name as-is for the title, prefixed with
       the destination context if unclear.
 
