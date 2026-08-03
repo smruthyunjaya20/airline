@@ -175,3 +175,8 @@ body.ram-no-hero-background .ram-header .main-nav > ul > li.nav-active > a::afte
     padding: 8px 12px !important;
   }
 }
+.test img{
+    object-fit: contain;
+    width: 50%;
+    height: max-content;
+}
