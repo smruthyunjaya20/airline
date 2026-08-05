@@ -1,3 +1,4 @@
-echo "Running pre-push checks..."
-# Use npm script so both project config and installed eslint are used
-npx --no -- npm run lint:js --silent
+echo "Running pre-push checks (using local .eslintrc.json)..."
+# Run the project's installed eslint and explicitly point to the repo config so only your rules are used
+# npx will prefer the local binary when available
+npx --no -- eslint --config .eslintrc.json "**/*.js" --max-warnings=0
