@@ -1,0 +1,33 @@
+{
+  "plugins": [
+    "unicorn"
+  ],
+  "rules": {
+    "max-lines-per-function": [
+      "error",
+      {
+        "max": 80,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "id-length": [
+      "error",
+      {
+        "max": 20,
+        "properties": "always",
+        "contexts": [
+          "FunctionDeclaration",
+          "FunctionExpression",
+          "ArrowFunctionExpression"
+        ]
+      }
+    ],
+    "unicorn/filename-case": [
+      "error",
+      {
+        "case": "kebabCase"
+      }
+    ]
+  }
+}

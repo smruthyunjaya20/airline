@@ -1,0 +1,3 @@
+echo "Running pre-push checks..."
+# Use npm script so both project config and installed eslint are used
+npx --no -- npm run lint:js --silent
