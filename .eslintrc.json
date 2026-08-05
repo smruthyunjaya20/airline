@@ -3,6 +3,7 @@
     "unicorn"
   ],
   "rules": {
+    "linebreak-style": ["error", "windows"],
     "max-lines-per-function": [
       "error",
       {
@@ -11,18 +12,7 @@
         "skipComments": true
       }
     ],
-    "id-length": [
-      "error",
-      {
-        "max": 20,
-        "properties": "always",
-        "contexts": [
-          "FunctionDeclaration",
-          "FunctionExpression",
-          "ArrowFunctionExpression"
-        ]
-      }
-    ],
+    "id-length": "off",
     "unicorn/filename-case": [
       "error",
       {
