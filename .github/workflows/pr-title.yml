@@ -1,0 +1,30 @@
+name: PR title pattern
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+jobs:
+  check-pr-title:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      contents: read
+    steps:
+      - name: Check PR title matches pattern
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const title = context.payload.pull_request && context.payload.pull_request.title;
+            if (!title) {
+              core.setFailed('Pull request title not found.');
+              return;
+            }
+            // Pattern: five digits, underscore, at least 5 characters after underscore
+            const re = /^\d{5}_.{5,}$/;
+            if (!re.test(title)) {
+              core.setFailed(`PR title "${title}" does not match required pattern: 5digits_followed_by_underscore_and_at_least_5_chars (e.g. 12345_feature)`.replace(/\n/g, ''));
+            } else {
+              console.log('PR title matches required pattern');
+            }
+
