@@ -17,14 +17,11 @@ jobs:
           script: |
             const title = context.payload.pull_request && context.payload.pull_request.title;
             if (!title) {
-              core.setFailed('Pull request title not found.');
-              return;
+              throw new Error('Pull request title not found.');
             }
-            // Pattern: five digits, underscore, at least 5 characters after underscore
-            const re = /^\d{5}_.{5,}$/;
+            // Pattern: five digits, underscore, at least 5 characters (letters, digits, - or _)
+            const re = /^\d{5}_[A-Za-z0-9\-_]{5,}$/;
             if (!re.test(title)) {
-              core.setFailed(`PR title "${title}" does not match required pattern: 5digits_followed_by_underscore_and_at_least_5_chars (e.g. 12345_feature)`.replace(/\n/g, ''));
-            } else {
-              console.log('PR title matches required pattern');
+              throw new Error(`PR title "${title}" does not match required pattern: 5digits_5+chars (e.g. 12345_feature). Allowed chars after underscore: letters, digits, - and _.`);
             }
 
