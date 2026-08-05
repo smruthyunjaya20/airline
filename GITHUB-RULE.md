@@ -4,7 +4,7 @@
 
 When I refer to a document named `user_story_<number>` (e.g. `user_story_42`),
 read that file first before any git operation. Extract:
-- **Story number** → used in branch name
+- **Story number** → used in branch name and PR title
 - **Task title/summary** → used as slug if I don't give a name
 - **Nature of work** → decide between `development` or `refactor`:
     - `refactor` if the document describes restructuring, cleanup, renaming,
@@ -32,21 +32,54 @@ unstaged, and committed-unpushed files together, batched into one commit.
 4. Determine destination branch:
    a. If I named an existing branch → `git checkout <branch>`, push
    batched commit there.
+
    b. If I named a branch that does NOT exist → create it using this pattern:
-   `feature/<type>/<story_number>_<name>`
-    - `<type>` = `development` or `refactor` (inferred from document or
-      context in my prompt — see Context section above)
+
+   `<story_number>_<name>`
+
     - `<story_number>` = from document name if a user story is in context,
-      else omit this segment
+      else omit this segment.
     - `<name>` = slug I gave, or inferred from document title/summary, or
-      inferred from diff — short, lowercase, underscores
-    - Branch off `develop`
-      c. If I gave NO branch information at all → stay on current branch,
-      do not create or switch. Just commit and push as-is.
-5. Push:
+      inferred from diff — short, lowercase, underscores.
+    - Branch off `develop`.
+
+   c. If I gave NO branch information at all → stay on current branch,
+   do not create or switch. Just commit and push as-is.
+
+5. Before committing or pushing, respect all repository Git hooks
+   (including Husky, pre-commit, pre-push, lint-staged, commitlint,
+   formatting, lint, type-check, build, test, or any other configured hook).
+
+   **If any hook fails:**
+
+   **If the failure is caused by files or code created or modified by the agent during the current task:**
+    - Automatically analyze the hook output.
+    - Fix the reported issue(s).
+    - Run any required formatter, linter, type-checker, tests, or build.
+    - Retry the Git operation.
+    - Repeat until all hook validations pass.
+    - Do **not** ask the user to fix issues introduced by the current task.
+
+   **If the failure is caused by code or files unrelated to the current task:**
+    - Do **not** modify unrelated files just to satisfy the hooks.
+    - Stop the Git operation.
+    - Clearly explain:
+        - which hook failed,
+        - which files/components are causing the failure,
+        - that the failure is unrelated to the current task,
+        - and that the repository issue must be fixed before commit or push can continue.
+
+   Never bypass Git hooks using `--no-verify` unless I explicitly instruct you to do so.
+
+6. Push:
     - New branch / no upstream: `git push -u origin <branch>`
     - Existing upstream: `git push`
-6. Report: branch pushed to, commit hash, commit message used, remote URL.
+
+7. Report:
+    - branch pushed to
+    - commit hash
+    - commit message used
+    - remote URL
 
 Never push directly to `main` or `develop` without explicit confirmation,
 even under rule 4c — check the branch name first.
@@ -57,11 +90,14 @@ even under rule 4c — check the branch name first.
 
 PR creation always needs a source and a destination branch.
 
-PR title pattern: `<type>/<name>`
-- `<type>` = `development` or `refactor` (same decision as branch — infer
-  from document or context)
+PR title pattern:
+
+`<story_number>_<name>`
+
+- `<story_number>` = from document name if a user story is in context,
+  otherwise omit.
 - `<name>` = name I gave, or inferred from document title/summary, or
-  inferred from branch slug — short, lowercase, spaces allowed in title
+  inferred from branch slug.
 
 **Reviewer assignment — always apply, no exceptions:**
 - `development` type → add reviewer `Manav-EPAM`
@@ -98,11 +134,14 @@ user_story_<number> — <document title>
   (check the relevant one based on inferred type)
 
 Before creating: check `gh pr list --head <source-branch>`.
+
 - Exists → report URL, don't duplicate (push already updated it).
   Check if correct reviewer is assigned — if not, add via
   `gh pr edit <url> --add-reviewer <username>`.
+
 - Doesn't exist →
-  `gh pr create --base <destination> --head <source> --title "..." --reviewer <username> --body-file /tmp/pr_body.md`
+
+  `gh pr create --base <destination> --head <source> --title "<story_number>_<name>" --reviewer <username> --body-file /tmp/pr_body.md`
 
 ---
 
@@ -110,15 +149,16 @@ Before creating: check `gh pr list --head <source-branch>`.
 
 | Document | Type inferred | Name given | Branch | PR title | Reviewer |
 |---|---|---|---|---|---|
-| user_story_42 | development | "user login" | `feature/development/42_user_login` | `development/user_login` | Manav-EPAM |
-| user_story_7 | refactor | "auth module" | `feature/refactor/7_auth_module` | `refactor/auth_module` | smruthyunjaya20 |
-| user_story_15 | development | _(none given)_ | `feature/development/15_<inferred>` | `development/<inferred>` | Manav-EPAM |
-| _(no document)_ | development | "css changes" | `feature/development/css_changes` | `development/css_changes` | Manav-EPAM |
-| _(no document)_ | refactor | "cleanup auth" | `feature/refactor/cleanup_auth` | `refactor/cleanup_auth` | smruthyunjaya20 |
+| user_story_42 | development | "user login" | `42_user_login` | `42_user_login` | Manav-EPAM |
+| user_story_7 | refactor | "auth module" | `7_auth_module` | `7_auth_module` | smruthyunjaya20 |
+| user_story_15 | development | _(none given)_ | `15_<inferred>` | `15_<inferred>` | Manav-EPAM |
+| _(no document)_ | development | "css changes" | `css_changes` | `css_changes` | Manav-EPAM |
+| _(no document)_ | refactor | "cleanup auth" | `cleanup_auth` | `cleanup_auth` | smruthyunjaya20 |
 
 ---
 
 ### Universal guardrails
+
 - Always read the user story document before any git operation when one
   is referenced or in context.
 - Never push directly to `main` or `develop` without explicit confirmation.
@@ -126,5 +166,9 @@ Before creating: check `gh pr list --head <source-branch>`.
   batch everything into one commit.
 - Always show `git status` before committing.
 - Always assign the correct reviewer on every PR — never skip this step.
+- Always respect Husky, pre-commit, pre-push, lint-staged, commitlint, formatting, lint, type-check, build, test, and any other configured Git hooks.
+- Automatically fix any hook failures caused by files or code created or modified during the current task, retrying until all hooks pass.
+- If a hook fails because of unrelated existing repository issues, stop the Git operation and clearly explain why it cannot continue.
+- Never bypass Git hooks using `--no-verify` unless explicitly instructed by the user.
 - If context is genuinely ambiguous (can't determine type, can't determine
   destination), ask once rather than guessing.
